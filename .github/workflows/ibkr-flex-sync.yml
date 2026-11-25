@@ -70,10 +70,16 @@ jobs:
             python scripts/ibkr_flex_sync.py --fields
             exit $?
           fi
+          set -o pipefail   # the default run shell lacks it, so `| tee` would hide a failure
           for attempt in 1 2 3; do
             echo "=== attempt $attempt ==="
-            if python scripts/ibkr_flex_sync.py --sync; then
+            if python scripts/ibkr_flex_sync.py --sync 2>&1 | tee flex.log; then
               exit 0
+            fi
+            # 1025 = IBKR's lockout for too many failed attempts: every retry counts against it.
+            if grep -q "<ErrorCode>1025<" flex.log; then
+              echo "IBKR 1025 (too many failed attempts): no more retries today."
+              exit 1
             fi
             [ "$attempt" -lt 3 ] && sleep 720
           done
