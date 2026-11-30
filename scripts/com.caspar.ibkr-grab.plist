@@ -13,21 +13,19 @@
   <key>ProgramArguments</key>
   <array>
     <string>/Users/xynkro/Documents/Trading/FinancePWA/.venv/bin/python</string>
-    <string>/Users/xynkro/Documents/Trading/FinancePWA/src/ibkr_grab.py</string>
-    <string>--sync</string>
+    <string>/Users/xynkro/Documents/Trading/FinancePWA/scripts/ibkr_sync_local.py</string>
   </array>
 
   <key>WorkingDirectory</key>
   <string>/Users/xynkro/Documents/Trading/FinancePWA</string>
 
-  <!-- Run daily at 05:30 (SGT) — catches US market close -->
+  <!-- :25 and :55 every hour, just before the :00/:30 Firestore mirror. The wrapper
+       does nothing when TWS isn't listening, so off-hours runs are free. -->
   <key>StartCalendarInterval</key>
-  <dict>
-    <key>Hour</key>
-    <integer>5</integer>
-    <key>Minute</key>
-    <integer>30</integer>
-  </dict>
+  <array>
+    <dict><key>Minute</key><integer>25</integer></dict>
+    <dict><key>Minute</key><integer>55</integer></dict>
+  </array>
 
   <key>StandardOutPath</key>
   <string>/Users/xynkro/Documents/Trading/FinancePWA/.state/ibkr-grab-stdout.log</string>

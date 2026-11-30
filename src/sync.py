@@ -315,6 +315,24 @@ def cmd_wsr(args: argparse.Namespace, logger: logging.Logger) -> int:
 
 # ---------- subcommand: grab ----------
 
+def carry_legs(existing: list[list[str]], account: str, stamp: str) -> list[list[str]]:
+    """`account`'s newest unexpired option legs from the options tab, re-dated `stamp`.
+
+    The Firestore mirror keeps only the options tab's newest day, so a TWS write
+    for one account, dated today, would hide the other account's legs in the app.
+    """
+    if not existing:
+        return []
+    hdr = existing[0]
+    a, e = hdr.index("account"), hdr.index("expiry")
+    rows = [r for r in existing[1:] if len(r) > max(a, e) and r[a] == account and r[0]]
+    if not rows:
+        return []
+    newest = max(r[0][:10] for r in rows)
+    today = stamp[:10].replace("-", "")
+    return [[stamp] + r[1:] for r in rows if r[0][:10] == newest and r[e] >= today]
+
+
 def cmd_grab(args: argparse.Namespace, logger: logging.Logger) -> int:
     """Push IBKR portfolio grab (both accounts) to Sheet + Telegram."""
     result = SyncResult()
@@ -408,6 +426,9 @@ def cmd_grab(args: argparse.Namespace, logger: logging.Logger) -> int:
                 opt_rows.extend(o.to_row() for o in opts_c)
             if sarah_ok:
                 opt_rows.extend(o.to_row() for o in opts_s)
+            if caspar_ok != sarah_ok:
+                ws = sh.ensure_headers(client, S.OptionRow.TAB_NAME, S.OptionRow.HEADERS)
+                opt_rows.extend(carry_legs(ws.get_all_values(), "sarah" if caspar_ok else "caspar", date))
             if opt_rows:
                 sh.ensure_headers(client, S.OptionRow.TAB_NAME, S.OptionRow.HEADERS)
                 n = sh.replace_today_rows(client, S.OptionRow.TAB_NAME, opt_rows)

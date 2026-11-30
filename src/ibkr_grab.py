@@ -21,6 +21,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # for `from src.yahoo_grab` when run as a script
+
 import asyncio
 
 # ib_insync needs an event loop at import time on Python 3.12+
@@ -51,6 +53,10 @@ def grab_account(ib: IB, account_id: str) -> dict:
     for av in summary_raw:
         if isinstance(av, AccountValue) and av.account == account_id:
             summary_map[av.tag] = av.value
+    # accountSummary has no UnrealizedPnL tag; the account-updates stream does, in the base currency.
+    for av in ib.accountValues(account_id):
+        if av.tag == "UnrealizedPnL" and av.currency == "BASE":
+            summary_map.setdefault("UnrealizedPnL", av.value)
 
     # Portfolio positions
     positions_raw = [p for p in ib.portfolio(account_id)]
